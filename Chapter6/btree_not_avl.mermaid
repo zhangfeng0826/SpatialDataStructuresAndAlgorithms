@@ -1,0 +1,39 @@
+flowchart TD
+    classDef decisionStyle height:20px;
+    
+    A[开始] --> B[创建根节点 BTreeNode4]
+    B --> C[i=1, data=3]
+    C --> D{search node root 3}
+    D --> E[找到父节点4<br/>3 < 4]
+    E --> F[创建节点 BTreeNode3<br/>连接到父节点左侧]
+    F --> G{i < 10?}
+    G -->|是| H[i=2, data=6]
+    H --> I{search node root 6}
+    I --> J[找到父节点4<br/>6 > 4]
+    J --> K[创建节点 BTreeNode6<br/>连接到父节点右侧]
+    K --> G
+    
+    G -->|是| L[i=3, data=8]
+    L --> M{search node root 8}
+    M --> N[找到父节点6<br/>8 > 6]
+    N --> O[创建节点 BTreeNode8<br/>连接到节点6右侧]
+    O --> G
+    
+    G -->|是| P[i=4, data=2]
+    P --> Q{search node root 2}
+    Q --> R[找到父节点3<br/>2 < 3]
+    R --> S[创建节点 BTreeNode2<br/>连接到节点3左侧]
+    S --> G
+    
+    G -->|是| T[i=5, data=9]
+    T --> U{search node root 9}
+    U --> V[找到父节点8<br/>9 > 8]
+    V --> W[创建节点 BTreeNode9<br/>连接到节点8右侧]
+    W --> G
+    
+    G -->|继续| X[处理剩余数据:<br/>0,7,1,5]
+    X --> Y[结束]
+    
+    G -->|否| Y
+    
+    class D,I,M,G,U,Q decisionStyle

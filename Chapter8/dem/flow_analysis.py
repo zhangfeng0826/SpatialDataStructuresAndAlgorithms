@@ -1,0 +1,222 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from whitebox import WhiteboxTools
+import os
+
+"""
+流向分析算法
+"""
+
+def dem_flow_analysis(dem_path, output_dir="output", exp=1.0):
+    """
+    使用WhiteboxTools进行DEM流向分析
+
+    参数:
+        dem_path: 输入DEM文件路径
+        output_dir: 输出目录(默认为"output")
+        exp: MFD算法的权重指数参数(默认为1.0)
+    """
+    # 创建输出目录
+    os.makedirs(output_dir, exist_ok=True)
+    wbt = WhiteboxTools()
+    wbt.work_dir = os.path.dirname(os.path.abspath(dem_path))
+    dem_name = os.path.basename(dem_path)
+
+    # 1. 填洼处理
+    print("正在进行填洼处理...")
+    filled_dem = os.path.join(output_dir, "filled_dem.tif")
+    wbt.fill_depressions(dem_name, filled_dem)
+
+    # 2. 计算D8流向
+    print("正在计算D8流向...")
+    d8_flow = os.path.join(output_dir, "flow_direction_d8.tif")
+    wbt.d8_pointer(filled_dem, d8_flow)
+
+    # 3. 计算MFD流向
+    print("正在计算MFD多流向...")
+    mfd_flow = os.path.join(output_dir, "flow_direction_mfd.tif")
+    wbt.mfd_flow_accumulation(filled_dem, mfd_flow, exponent=exp)
+
+    # 4. 计算汇流累积量
+    print("正在计算汇流累积量...")
+    acc_d8 = os.path.join(output_dir, "accumulation_d8.tif")
+    wbt.d8_flow_accumulation(d8_flow, acc_d8, out_type="cells")
+
+    acc_mfd = os.path.join(output_dir, "accumulation_mfd.tif")
+    wbt.mfd_flow_accumulation(filled_dem, acc_mfd, exponent=exp)
+
+    # 5. 可视化
+    print("正在生成可视化结果...")
+    fig, axs = plt.subplots(2, 3, figsize=(15, 10))
+
+    def plot_flow_data(ax, file, title, cmap):
+        data = plt.imread(file)
+        ax.imshow(data, cmap=cmap)
+        ax.set_title(title)
+        ax.axis('off')
+
+    # 原始DEM
+    plot_flow_data(axs[0, 0], dem_path, "原始DEM", "terrain")
+
+    # 填洼后DEM
+    plot_flow_data(axs[0, 1], filled_dem, "填洼后DEM", "terrain")
+
+    # D8流向
+    plot_flow_data(axs[0, 2], d8_flow, "D8流向", "jet")
+
+    # MFD流向
+    plot_flow_data(axs[1, 0], mfd_flow, "MFD流向", "jet")
+
+    # D8汇流累积量
+    plot_flow_data(axs[1, 1], acc_d8, "D8汇流累积量", "Blues")
+
+    # MFD汇流累积量
+    plot_flow_data(axs[1, 2], acc_mfd, "MFD汇流累积量", "Blues")
+
+    plt.tight_layout()
+    plot_path = os.path.join(output_dir, "flow_analysis.png")
+    plt.savefig(plot_path, dpi=300, bbox_inches='tight')
+    print(f"分析结果已保存至: {output_dir}")
+    plt.show()
+
+
+
+def d8_flow_direction(dem):
+    """简化的D8算法实现"""
+    rows, cols = dem.shape
+    flow_dir = np.zeros_like(dem, dtype=np.uint8)
+
+    # 8邻域方向偏移量 (行, 列)
+    offsets = [(0, 1), (-1, 1), (-1, 0), (-1, -1),
+               (0, -1), (1, -1), (1, 0), (1, 1)]
+    codes = [1, 2, 4, 8, 16, 32, 64, 128]
+
+    for i in range(1, rows - 1):
+        for j in range(1, cols - 1):
+            max_slope = -np.inf
+            best_dir = 0
+
+            for k, (di, dj) in enumerate(offsets):
+                slope = (dem[i, j] - dem[i + di, j + dj]) / \
+                        (1.0 if di == 0 or dj == 0 else np.sqrt(2))
+
+                if slope > max_slope and slope > 0:
+                    max_slope = slope
+                    best_dir = codes[k]
+
+            flow_dir[i, j] = best_dir
+
+    return flow_dir
+
+
+def dinfinity_flow(dem):
+    """D∞算法核心逻辑"""
+    # 计算每个像元的流向角度(0-2π)和分配比例
+    angles = np.zeros_like(dem)
+    proportions = np.zeros_like(dem)
+
+    for i in range(1, dem.shape[0] - 1):
+        for j in range(1, dem.shape[1] - 1):
+            # 计算8个三角形的最大坡度
+            best_angle, prop = calculate_dinfinity(dem, i, j)
+
+            angles[i, j] = best_angle
+            proportions[i, j] = prop
+
+    return angles, proportions
+
+
+def calculate_dinfinity(dem, i, j):
+    """计算D∞流向的核心逻辑"""
+    # 8个三角形的邻域偏移 (di, dj)
+    triangles = [
+        [(-1, -1), (-1, 0)],  # 三角形A
+        [(-1, 0), (-1, 1)],  # 三角形B
+        [(0, -1), (-1, -1)],  # 三角形C
+        [(-1, 1), (0, 1)],  # 三角形D
+        [(0, -1), (1, -1)],  # 三角形E
+        [(1, 1), (0, 1)],  # 三角形F
+        [(1, -1), (1, 0)],  # 三角形G
+        [(1, 0), (1, 1)]  # 三角形H
+    ]
+
+    max_slope = 0
+    flow_angle = 0
+    flow_prop = [0, 0]
+
+    for tri in triangles:
+        # 计算三角形两条边的坡度
+        dz1 = dem[i, j] - dem[i + tri[0][0], j + tri[0][1]]
+        dz2 = dem[i, j] - dem[i + tri[1][0], j + tri[1][1]]
+
+        # 有效距离计算（考虑对角线）
+        dist1 = 1 if (tri[0][0] == 0 or tri[0][1] == 0) else np.sqrt(2)
+        dist2 = 1 if (tri[1][0] == 0 or tri[1][1] == 0) else np.sqrt(2)
+
+        slope1 = dz1 / dist1
+        slope2 = dz2 / dist2
+
+        # 记录最大坡度三角形
+        if max(slope1, slope2) > max_slope:
+            max_slope = max(slope1, slope2)
+            if slope1 > slope2:
+                flow_angle = np.arctan2(tri[0][0], tri[0][1])
+                flow_prop = [1.0, 0.0]
+            else:
+                flow_angle = np.arctan2(tri[1][0], tri[1][1])
+                flow_prop = [0.0, 1.0]
+
+            # 如果两边均为下坡，则按比例分配
+            if slope1 > 0 and slope2 > 0:
+                total = slope1 + slope2
+                flow_prop = [slope1 / total, slope2 / total]
+
+    return flow_angle, flow_prop
+
+def mfd_flow(dem, exp=1.0):
+    """多流向算法实现"""
+    flow_props = np.zeros((*dem.shape, 8))  # 8个方向的分配比例
+
+    offsets = [(0, 1), (-1, 1), (-1, 0), (-1, -1),
+               (0, -1), (1, -1), (1, 0), (1, 1)]
+
+    for i in range(1, dem.shape[0] - 1):
+        for j in range(1, dem.shape[1] - 1):
+            slopes = []
+            valid_dirs = []
+
+            # 计算有效下坡方向
+            for k, (di, dj) in enumerate(offsets):
+                slope = (dem[i, j] - dem[i + di, j + dj]) / \
+                        (1.0 if di == 0 or dj == 0 else np.sqrt(2))
+                if slope > 0:
+                    slopes.append(slope)
+                    valid_dirs.append(k)
+
+            # 计算分配权重
+            if valid_dirs:
+                weights = np.power(slopes, exp)
+                total = np.sum(weights)
+
+                for idx, k in enumerate(valid_dirs):
+                    flow_props[i, j, k] = weights[idx] / total
+
+    return flow_props
+
+
+# 流向玫瑰图绘制
+def plot_flow_rose(flow_props):
+    directions = np.arange(0, 360, 45)
+    sums = np.sum(flow_props, axis=(0, 1))
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111, projection='polar')
+    ax.bar(np.deg2rad(directions), sums, width=np.deg2rad(45))
+    plt.show()
+
+
+
+if __name__ == "__main__":
+    # 使用示例
+    input_dem = "dem.tif"  # 替换为你的DEM路径
+    dem_flow_analysis(input_dem, exp=1.5)  # exp参数控制MFD的分散程度

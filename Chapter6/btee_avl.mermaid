@@ -1,0 +1,32 @@
+flowchart TD
+    A[开始] --> B[输入已排序数组 0,1,2,3,4,5,6,7,8,9]
+    B --> C{数组是否为空}
+    C -->|是| D[返回None]
+    C -->|否| E[计算中间索引 middle_index = 4]
+    E --> F[取中间元素 datas4 = 4]
+    F --> G[递归构建左子树 build_avl_btree0,1,2,3]
+    G --> H[递归构建右子树 build_avl_btree5,6,7,8,9]
+    H --> I[创建根节点 BTreeNode4, left_tree, right_tree]
+    I --> J[返回根节点]
+
+    %% 左子树构建过程 %%
+    G --> G1{左数组是否为空}
+    G1 -->|否| G2[计算中间索引 middle_index = 1]
+    G2 --> G3[取中间元素 datas1 = 1]
+    G3 --> G4[递归构建左子树 build_avl_btree0]
+    G4 --> G5[递归构建右子树 build_avl_btree2,3]
+    G5 --> G6[创建节点 BTreeNode1, left, right]
+
+    %% 右子树构建过程 %%
+    H --> H1{右数组是否为空}
+    H1 -->|否| H2[计算中间索引 middle_index = 2]
+    H2 --> H3[取中间元素 datas7 = 7]
+    H3 --> H4[递归构建左子树 build_avl_btree5,6]
+    H4 --> H5[递归构建右子树 build_avl_btree8,9]
+    H5 --> H6[创建节点 BTreeNode7, left, right]
+
+    G6 --> K[完成左子树构建]
+    H6 --> L[完成右子树构建]
+    K --> J
+    L --> J
+    J --> M[结束]
