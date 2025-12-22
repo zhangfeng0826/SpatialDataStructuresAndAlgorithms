@@ -34,21 +34,36 @@ class DEMContourGenerator:
             # 处理无效值
             self.dem = np.where(self.dem == src.nodata, np.nan, self.dem)
 
-    def preprocess_dem(self, smoothing_sigma=1.0):
+    def preprocess_dem(self, fill_nodata=True, smooth=False, smoothing_sigma=1.0):
         """预处理DEM数据"""
-        # 1. 填充NaN值
-        if np.any(np.isnan(self.dem)):
-            mask = np.isnan(self.dem)
-            self.dem = ndimage.distance_transform_edt(~mask) * mask + self.dem
+        print("预处理DEM数据...")
 
-        # 2. 平滑处理
-        if smoothing_sigma > 0:
+        # 1. 处理无效值（通常用-9999或np.nan表示）
+        if fill_nodata:
+            invalid_mask = np.isnan(self.dem) | (self.dem <= -9999)
+            if np.any(invalid_mask):
+                print(f"发现 {np.sum(invalid_mask)} 个无效值，进行填充...")
+                # 使用最近邻有效值填充
+                self.dem = ndimage.generic_filter(
+                    self.dem,
+                    lambda x: x[x > -9999].mean() if np.any(x > -9999) else 0,
+                    size=3
+                )
+
+        # 2. 平滑处理（可选）
+        if smooth:
+            print(f"应用高斯平滑 (sigma={smoothing_sigma})...")
             self.dem = ndimage.gaussian_filter(self.dem, sigma=smoothing_sigma)
 
-        # 3. 计算坡度和坡向（可选）
-        y, x = np.gradient(self.dem)
-        self.slope = np.sqrt(x ** 2 + y ** 2)
-        self.aspect = np.arctan2(-x, y)
+        # 3. 移除异常值
+        mean_val = np.mean(self.dem)
+        std_val = np.std(self.dem)
+        lower_bound = mean_val - 3 * std_val
+        upper_bound = mean_val + 3 * std_val
+        outliers = (self.dem < lower_bound) | (self.dem > upper_bound)
+        if np.any(outliers):
+            print(f"移除 {np.sum(outliers)} 个异常值")
+            self.dem[outliers] = mean_val
 
     def generate_contour_lines(self, interval=10, base=0):
         """

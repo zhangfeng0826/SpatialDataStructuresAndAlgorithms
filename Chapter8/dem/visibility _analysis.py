@@ -47,11 +47,11 @@ def los_analysis(dem_path, observer, target, observer_height=1.75, target_height
         distances = np.array([line.project(p, normalized=False) for p in sampled_points])
         total_dist = distances[-1]
 
-        # 计算视线高度(考虑地球曲率)
+        # 计算视线高度
         obs_elev = elevations[0] + observer_height
         tar_elev = elevations[-1] + target_height
 
-        # 简单直线视线(不考虑折射)，
+        # 简单直线视线(不考虑折射)，计算每个采样点的理论视线高度，存储在sight_lines中。
         # (tar_elev - obs_elev)计算从起点到终点的总高程变化量（可能为负值，表示下坡）。
         # 距离比例(distances / total_dist) 将每个采样点的距离转换为相对于总长度的比例（归一化到[0, 1]区间）：
         # 后面 (tar_elev - obs_elev) * (distances / total_dist)相乘是计算当前采样点理论应有的高程变化量。
