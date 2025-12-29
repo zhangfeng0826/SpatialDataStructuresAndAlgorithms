@@ -77,7 +77,7 @@ def connectivity_inundation(dem_path, seed_points, water_level, output_path):
 
     # 7. 基于队列的淹没分析
     while queue:
-        r, c = queue.popleft()
+        r, c = queue.popleft() # 获取当前队列中的第一个元素，popleft是用于collections中
 
         for dr, dc in directions:
             nr, nc = r + dr, c + dc
