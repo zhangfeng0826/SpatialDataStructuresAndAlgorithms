@@ -8,6 +8,9 @@ def bfs(graph, start):
     :param start: 起始节点
     :return: None (直接打印访问顺序)
     """
+
+    # deque是collections模块中的一个类，它提供了一个双端队列。它支持从两端快速地添加（append）和删除（pop）元素。
+    # deque是“double - ended queue”的缩写，它在某些方面类似于列表，但是在两端进行插入和删除操作时更加高效。
     visited = set()
     queue = deque([start])
     visited.add(start)
@@ -24,7 +27,7 @@ def bfs(graph, start):
 
 def bfs_level_order(graph, start):
     """
-    带层级信息的广度优先搜索
+    带层级信息的广度优先搜索，显式展示层级结构，便于分析图的层次关系
     :param graph: 图的邻接表表示(dict)
     :param start: 起始节点
     :return: None (打印每层的节点)
