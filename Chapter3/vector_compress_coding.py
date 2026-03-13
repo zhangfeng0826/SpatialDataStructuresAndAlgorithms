@@ -42,6 +42,7 @@ def douglas_peucker(points, epsilon):
 
     # 如果最大距离大于阈值epsilon，则递归处理
     if max_distance > epsilon:
+        # 递归算法
         left = douglas_peucker(points[:index + 1], epsilon)
         right = douglas_peucker(points[index:], epsilon)
         return left[:-1] + right
@@ -69,7 +70,7 @@ def visvalingam_whyatt(points, num_points):
     # 需要移除的点的索引
     to_remove = set()
     while len(points) - len(to_remove) > num_points and areas:
-        # 移除最小面积的点
+        # 移除最小面积的点(i, area)
         index, _ = areas.pop(0)
         to_remove.add(index)
 

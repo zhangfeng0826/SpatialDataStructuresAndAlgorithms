@@ -14,6 +14,13 @@ class Point:
         self.x = x
         self.y = y
 
+    def getitem(self, item):
+        if item == 0:
+            return self.x
+        if item == 1:
+            return self.y
+        return None
+
     def get_x(self):
         return self.x
 
@@ -96,3 +103,5 @@ class Point:
 
 if __name__ == '__main__':
     p1 = Point(1,2)
+    p1.getitem(0)
+    p1.getitem(1)

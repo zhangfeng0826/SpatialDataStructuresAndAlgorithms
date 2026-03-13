@@ -61,4 +61,35 @@ class Polygon:
                     if m >= tx:
                         crossing += 1
                         inside_flag = not inside_flag
+
         return inside_flag, crossing
+
+    def shoelace_formula(self):
+        """
+        使用鞋带公式计算多边形面积
+        返回：面积值
+        """
+        n = len(self.points)
+        area = 0.0
+        for i in range(n):
+            j = (i + 1) % n
+            area += self.points[i].x * self.points[j].y
+            area -= self.points[j].x * self.points[i].y
+        area = abs(area) / 2.0
+        return area
+
+    @staticmethod
+    def shoelace_formula_static(points):
+        """
+        静态方法的鞋带公式计算面积
+        参数：points - 点列表
+        返回：面积值
+        """
+        n = len(points)
+        area = 0.0
+        for i in range(n):
+            j = (i + 1) % n
+            area += points[i].x * points[j].y
+            area -= points[j].x * points[i].y
+        area = abs(area) / 2.0
+        return area

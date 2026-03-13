@@ -1,0 +1,31 @@
+{
+  "type": "Topology",
+  "transform": {  },
+  "arcs": [[[x1,y1],[x2,y2]],[],[]  ],
+
+  "objects": {
+    "provinces": {
+      "type": "GeometryCollection",
+      "geometries": [
+        {
+          "type": "Polygon",
+          "id": "Gansu",
+          "properties": { "name": "甘肃省" },
+          "arcs": [[3, 0, 2]]
+        },
+        {
+          "type": "Polygon",
+          "id": "Ningxia",
+          "properties": { "name": "宁夏回族自治区" },
+          "arcs": [[4, -1, 1]]
+        },
+        {
+          "type": "Polygon",
+          "id": "Shaanxi",
+          "properties": { "name": "陕西省" },
+          "arcs": [[5, -2, -3]]
+        }
+      ]
+    }
+  }
+}
