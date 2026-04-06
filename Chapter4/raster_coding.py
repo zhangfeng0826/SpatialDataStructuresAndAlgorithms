@@ -31,6 +31,9 @@ def quad_tree_coding(data):
     :return: 编码后的顶级node节点
     """
     dimension = len(data)  # 获取数据的维度（假设是正方形矩阵）
+    # 如果不是 2 的 n 次方会出错，dimension & (dimension - 1)使用位运算，效率更高
+    if not (dimension > 0 and (dimension & (dimension - 1)) == 0):
+        raise ValueError("矩阵维度必须是 2 的 n 次方")
     unique_values = np.unique(data)  # 获取数据中的唯一值
     if len(unique_values) == 1:  # 如果所有值都相同
         return QuadTreeNode(dimension, None, None, None, None, unique_values[0])  # 返回一个叶节点
@@ -61,6 +64,12 @@ def quad_tree_decoding(treenode):
     return image_data  # 返回解码后的图像数据
 
 def query_quad_tree(treenode, row, col):
+    # 边界检查
+    if row < 0 or row >= treenode.dimension:
+        raise IndexError(f"行坐标 {row} 超出范围 [0, {treenode.dimension})")
+    if col < 0 or col >= treenode.dimension:
+        raise IndexError(f"列坐标 {col} 超出范围 [0, {treenode.dimension})")
+
     if treenode.value is not None:  # 如果是叶节点
         return treenode.value  # 直接返回节点值
     half_dimension = treenode.dimension // 2  # 计算一半维度
@@ -89,6 +98,7 @@ def area_quad_tree_code(treenode, area):
         area_quad_tree_code(treenode.ne, area)  # 递归处理东北子节点
         area_quad_tree_code(treenode.sw, area)  # 递归处理西南子节点
         area_quad_tree_code(treenode.se, area)  # 递归处理东南子节点
+    return area
 
 def run_length_coding(data):
     """
@@ -166,7 +176,7 @@ def free_man_coding(data, row, col):
             next_col = current_col + directions[i][1] #下一个方向的列号
             if next_row < 0 or next_row >= len(data): # 判断是否超出数据行列号的范围
                 continue  # 跳过无效方向
-            if next_col < 0 or next_col >= len(data[i]):  # 判断是否超出列范围
+            if next_col < 0 or next_col >= len(data[0]):  # 判断是否超出列范围
                 continue  # 跳过无效方向
             if data[next_row, next_col] == current_value: # 找到下一个具有相同值的像元
                 result_list.append(i) #将其方向添加到结果list中
@@ -228,7 +238,8 @@ def block_coding(data):
                 continue  # 跳过
             cell_value = data[i, j]  # 获取当前像元值
             radius = 0  # 初始化块半径
-            while i+radius < rows and j+radius < cols and np.all(data[i:i + radius + 1, j:j + radius + 1] == cell_value):  # 找到最大的同值块
+            while (i+radius < rows and j+radius < cols and
+                   np.all(data[i:i + radius + 1, j:j + radius + 1] == cell_value)):  # 找到最大的同值块
                 radius += 1  # 增加半径
             result_list.append([i, j, cell_value, radius])  # 添加块信息到结果列表
             visited[i:i + radius, j:j + radius] = True  # 标记该块已访问
@@ -241,6 +252,10 @@ def block_decoding(data, rows, cols):
     return result_data  # 返回解码结果
 
 def query_block_coding(coded_list, row, col):
+    """
+    查询指定位置的像元值
+    返回第一个包含该位置的块的值
+    """
     for element in coded_list:
         c_row, c_col, r, value = element[0],element[1],element[2],element[3]
         if c_row <= row < c_row + r and c_col <= col < c_col + r:

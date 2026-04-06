@@ -39,6 +39,10 @@ class Polygon:
         return abs(A),C
 
     def contains_point(self, point):
+        if (point.x < self.min_x or point.x > self.max_x or
+                point.y < self.min_y or point.y > self.max_y):
+            return 0, 0
+
         tx = point.x
         ty = point.y
         crossing = 0
@@ -56,9 +60,8 @@ class Polygon:
                         crossing += 1
                         inside_flag = not inside_flag
                 else:
-                    m = p2.x - float((p2.y - ty)) * \
-                        (p1.x - p2.x) / (p1.y - p2.y)
-                    if m >= tx:
+                    x_intersect = p1.x + (ty - p1.y) * (p2.x - p1.x) / (p2.y - p1.y)
+                    if x_intersect >= tx:
                         crossing += 1
                         inside_flag = not inside_flag
         return inside_flag, crossing
