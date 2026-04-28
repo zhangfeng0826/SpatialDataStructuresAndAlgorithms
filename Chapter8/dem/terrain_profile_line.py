@@ -32,7 +32,7 @@ def extract_profile(dem_path, start_point, end_point, num_points=100):
         sampled_points = [profile_line.interpolate(i / (num_points - 1), normalized=True)
                           for i in range(num_points)]
 
-        # 提取每个点的高程
+        # 提取每个点的高程，rasterio 利用 DEM 文件头中的仿射变换矩阵，自动完成"地理坐标 ↔ 行列号"的双向转换，然后从栅格数组中提取对应位置的高程值。
         elevations = np.array([x[0] for x in src.sample([(p.x, p.y) for p in sampled_points])])
 
         # 计算每个点到起点的距离，在project方法中，起点是隐式确定的，即profile_line的第一个点

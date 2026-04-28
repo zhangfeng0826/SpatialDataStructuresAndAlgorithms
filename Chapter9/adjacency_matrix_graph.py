@@ -52,7 +52,7 @@ class SymmetricGraph:
     def __init__(self, vertices):
         self.V = vertices
         self.INF = float('inf')
-        # 只存储上三角部分（包括对角线）,入下面的矩阵存储为一维数组[0, 1, 2, 3, 4, 5]
+        # 只存储上三角部分（包括对角线）,如下面的矩阵存储为一维数组[0, 1, 2, 3, 4, 5]
         # 0 1 2
         # 1 3 4
         # 2 4 5

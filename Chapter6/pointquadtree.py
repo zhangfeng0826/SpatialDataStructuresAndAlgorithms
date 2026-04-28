@@ -283,7 +283,7 @@ def search_nearest_neighbor(node: PQTreeNode, target_point: Point, best_point=No
         best_point = node.point
         best_distance = current_distance
 
-    # 确定目标点所在的象限
+    # 确定目标点target_point所在的象限，node的象限为0-3
     dx = 1 if target_point.x >= node.point.x else 0
     dy = 1 if target_point.y <= node.point.y else 0
     target_quadrant = dx + 2 * dy

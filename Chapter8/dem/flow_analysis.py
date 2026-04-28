@@ -156,6 +156,100 @@ def calculate_dinfinity(dem, i, j):
         slope1 = dz1 / dist1
         slope2 = dz2 / dist2
 
+        # 如果两条边都不是下坡，跳过这个三角形
+        if slope1 <= 0 and slope2 <= 0:
+            continue
+
+        # 计算该三角形内的最陡坡度和方向
+        if slope1 > 0 and slope2 <= 0:
+            # 只有第一条边是下坡
+            tri_max_slope = slope1
+            tri_angle = np.arctan2(tri[0][0], tri[0][1])
+            tri_prop = [1.0, 0.0]
+        elif slope2 > 0 and slope1 <= 0:
+            # 只有第二条边是下坡
+            tri_max_slope = slope2
+            tri_angle = np.arctan2(tri[1][0], tri[1][1])
+            tri_prop = [0.0, 1.0]
+        else:
+            # 两条边都是下坡，需要计算合成坡度和方向
+            # 计算两条边之间的夹角（通常是45度或90度）
+            angle1 = np.arctan2(tri[0][0], tri[0][1])
+            angle2 = np.arctan2(tri[1][0], tri[1][1])
+            delta_angle = angle2 - angle1
+
+            # 标准化角度差到[-π, π]
+            while delta_angle > np.pi:
+                delta_angle -= 2 * np.pi
+            while delta_angle < -np.pi:
+                delta_angle += 2 * np.pi
+
+            # 计算合成坡度（向量合成）
+            cos_angle = np.cos(delta_angle)
+            tri_max_slope = np.sqrt(slope1 ** 2 + slope2 ** 2 + 2 * slope1 * slope2 * cos_angle)
+
+            # 计算合成方向（相对于第一条边的角度）
+            if abs(delta_angle) < 1e-10:
+                # 两条边方向相同
+                tri_angle = angle1
+                tri_prop = [slope1 / (slope1 + slope2), slope2 / (slope1 + slope2)]
+            else:
+                # 计算流向在两条边之间的位置
+                tan_theta = (slope2 * np.sin(delta_angle)) / (slope1 + slope2 * np.cos(delta_angle))
+                theta = np.arctan(tan_theta)
+
+                # 确保theta在合理范围内
+                if theta < 0:
+                    theta += np.pi
+
+                # 最终的流向角度
+                tri_angle = angle1 + theta
+
+                # 计算流量分配比例
+                prop1 = (slope1 + slope2 * np.cos(delta_angle)) / (tri_max_slope * np.cos(theta)) if abs(
+                    np.cos(theta)) > 1e-10 else 0.5
+                prop2 = 1.0 - prop1
+                tri_prop = [max(0, min(1, prop1)), max(0, min(1, prop2))]
+
+        # 比较所有三角形的最陡坡度
+        if tri_max_slope > max_slope:
+            max_slope = tri_max_slope
+            flow_angle = tri_angle
+            flow_prop = tri_prop
+
+    return flow_angle, flow_prop
+
+
+def calculate_dinfinity2(dem, i, j):
+    """计算D∞流向的核心逻辑"""
+    # 8个三角形的邻域偏移 (di, dj)
+    triangles = [
+        [(-1, -1), (-1, 0)],  # 三角形A
+        [(-1, 0), (-1, 1)],  # 三角形B
+        [(0, -1), (-1, -1)],  # 三角形C
+        [(-1, 1), (0, 1)],  # 三角形D
+        [(0, -1), (1, -1)],  # 三角形E
+        [(1, 1), (0, 1)],  # 三角形F
+        [(1, -1), (1, 0)],  # 三角形G
+        [(1, 0), (1, 1)]  # 三角形H
+    ]
+
+    max_slope = 0
+    flow_angle = 0
+    flow_prop = [0, 0]
+
+    for tri in triangles:
+        # 计算三角形两条边的坡度
+        dz1 = dem[i, j] - dem[i + tri[0][0], j + tri[0][1]]
+        dz2 = dem[i, j] - dem[i + tri[1][0], j + tri[1][1]]
+
+        # 有效距离计算（考虑对角线）
+        dist1 = 1 if (tri[0][0] == 0 or tri[0][1] == 0) else np.sqrt(2)
+        dist2 = 1 if (tri[1][0] == 0 or tri[1][1] == 0) else np.sqrt(2)
+
+        slope1 = dz1 / dist1
+        slope2 = dz2 / dist2
+
         # 记录最大坡度三角形
         if max(slope1, slope2) > max_slope:
             max_slope = max(slope1, slope2)

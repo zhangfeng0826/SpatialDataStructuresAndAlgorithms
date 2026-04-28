@@ -74,15 +74,31 @@ def visvalingam_whyatt(points, num_points):
         index, _ = areas.pop(0)
         to_remove.add(index)
 
+        prev_index = index - 1
+        while prev_index in to_remove and prev_index >= 0:
+            prev_index -= 1
+        next_index = index + 1
+        while next_index in to_remove and next_index < len(points):
+            next_index += 1
         # 更新相邻点的面积
         for i, (idx, _) in enumerate(areas):
-            if idx in {index - 1, index + 1}:
-                new_idx = idx
-                x1, y1 = points[new_idx - 1]
-                x2, y2 = points[new_idx]
-                x3, y3 = points[new_idx + 1]
-                new_area = abs(0.5 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2)))
-                areas[i] = (new_idx, new_area)
+            if idx in {prev_index, next_index}:
+                new_prev = idx - 1
+                while new_prev >= 0 and new_prev in to_remove:
+                    new_prev -= 1
+
+                # 找到 idx 的有效后继（跳过已删除的点）
+                new_next = idx + 1
+                while new_next < len(points) and new_next in to_remove:
+                    new_next += 1
+
+                # 只有当 idx 有有效的前驱和后继时才计算面积
+                if new_prev >= 0 and new_next < len(points):
+                    x1, y1 = points[new_prev]
+                    x2, y2 = points[idx]
+                    x3, y3 = points[new_next]
+                    new_area = abs(0.5 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2)))
+                    areas[i] = (idx, new_area)
 
         # 重新排序
         areas.sort(key=lambda x: x[1])
@@ -90,6 +106,7 @@ def visvalingam_whyatt(points, num_points):
     # 构建结果，跳过被移除的点
     result = [point for i, point in enumerate(points) if i not in to_remove]
     return result
+
 
 
 def vertical_distance(points, tolerance):
