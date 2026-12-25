@@ -1,3 +1,16 @@
+"""
+Marching Squares 原理图解（只出示意图，不算等高线）
+对应教材 7.x 节：等值线追踪算法的几何原理
+
+说明：
+1. 本文件是纯绘图脚本：画网格单元、顶点与边的编号、状态编码示例、16 种情形与算法流程，
+   末尾保存 marching_squares_principle.png，适合直接放进 PPT 或教材插图。
+2. 与同目录 SimpleMarchingSquaresDemo.py 的区别：该文件用 5×5 真实高程数据按 8 个步骤
+   实际计算并绘制等值线；本文件不处理任何真实数据，只讲"为什么这样做"。
+   讲概念用本文件，演示算法的完整流程用 Demo 版。
+3. 需要可直接复用的算法代码时，见 ContourGenerationAlgorithm/marching_squares.py。
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Rectangle, FancyArrowPatch

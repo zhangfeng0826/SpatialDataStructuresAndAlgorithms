@@ -1,3 +1,17 @@
+"""
+用 Marching Squares 从规则格网 DEM 生成等高线（含平滑与导出）
+对应教材 7.x 节：等值线生成的完整使用示例
+
+说明：
+1. 本文件与 Chapter7/contour/dem2contour.py 内容高度重合：同一套 generate_dem_data、
+   marching_squares_contours（均调 skimage 的 find_contours）、ContourGenerator、main。
+   差别只在 simple_contour_tracing：本文件用 4 邻域掩码差异找边缘像元，dem2contour.py
+   直接复用 find_contours；改算法时两边需同步，一般只维护 dem2contour.py 即可。
+2. 与 Chapter7/contour/TINContourGenerator.py 不是同一算法：本文件处理规则格网（DEM 矩阵），
+   每个格网单元用 4 位状态查表；TINContourGenerator 处理散点，先 Delaunay 建三角网再在
+   三角形边与等高线求交。两者入口不同、可对照阅读：格网数据用本文件，散点数据用 TIN 版。
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate

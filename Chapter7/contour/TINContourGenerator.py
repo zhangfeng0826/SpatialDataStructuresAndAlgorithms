@@ -1,3 +1,17 @@
+"""
+基于 TIN（Delaunay 三角网）生成等高线
+对应教材 7.x 节：由不规则三角网提取等值线
+
+说明：
+1. 输入是散点 (x, y, z)：先 Delaunay 构建 TIN，再对每个三角形按三条边与等高线水平求交、
+   线性插值出交点，串接成线段后平滑，最后可视化全过程（含剖面图），入口为模块末尾的主程序。
+2. 与 Chapter7/ContourGenerationAlgorithm/using_marching_squares_algorithm.py 不是同一算法：
+   该文件处理规则格网 DEM，用 4 位状态查表和逐单元插值的 Marching Squares；本文件处理散点，
+   没有格网也没有查找表。两者入口不同、可对照阅读，可借此对比 TIN 与格网两条技术路线。
+3. 同目录下的 TINContourStepByStep.py 是同一套 TIN 等高线流程的分步演示版，代码结构一致，
+   想看每一步的图与中间结果时用它。
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.spatial import Delaunay

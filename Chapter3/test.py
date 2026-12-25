@@ -1,3 +1,4 @@
+# 本文件为章节调试草稿，不属于教材程序清单
 from point import Point
 import polygon
 import matplotlib.pyplot as plt

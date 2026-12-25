@@ -1,0 +1,35 @@
+# 《空间数据结构与算法》配套代码依赖
+# 用法：pip install -r requirements.txt
+# 不锁版本号，装最新稳定版即可；作者验证环境：numpy 2.4、scipy 1.17、matplotlib 3.10
+
+# ---------- 必需：所有章节的基础示例都用到 ----------
+numpy
+scipy
+matplotlib
+
+# ---------- 按章节可选：缺哪个库，对应章节的脚本会被 run_all.py 标为 SKIP ----------
+# 第 1 章演示数据写出、第 4 章栅格读取、第 7 章真实 DEM 等值线、第 8 章全部 DEM 分析
+rasterio
+
+# 第 7 章自然邻域内插、第 8 章视域分析与地形剖面、第 1 章演示数据生成
+shapely
+
+# 第 9 章完全图绘图、第 10 章对照实现
+networkx
+
+# 第 1 章演示数据生成、第 7 章等值线导出（同时依赖 fiona / pyproj，pip 会自动带上）
+geopandas
+
+# 第 1 章演示数据生成（geopandas 的属性表操作）
+pandas
+
+# 第 7 章 Marching Squares 对照实现（skimage.measure）
+scikit-image
+
+# 第 8 章 inundate_analysis.py 的 GDAL 版本；Windows 下建议 conda install -c conda-forge gdal
+# 或直接用 OSGeo4W / QGIS 自带 Python，pip 直装常失败，故默认不列入安装行
+# GDAL
+
+# whitebox（WhiteboxTools）仅供第 8 章 ridges_valley.py / flow_analysis.py 的可选水文分支使用，
+# 未安装时脚本会自行提示并正常退出（run_all.py 记为 SKIP），故不写入安装行：
+#   pip install whitebox

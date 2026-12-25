@@ -6,6 +6,7 @@ def floyd_warshall(graph):
     Floyd-Warshall算法实现所有结点对最短路径
     :param graph: 邻接矩阵表示的图，graph[i][j]表示i到j的边权，无边为inf，自身为0
     :return: (距离矩阵, 前驱矩阵)
+    :思路：
     """
     n = len(graph)
     dist = [row[:] for row in graph]  # 距离矩阵副本

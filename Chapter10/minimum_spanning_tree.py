@@ -112,17 +112,19 @@ def kruskal_mst(graph):
 if __name__ == '__main__':
     # 定义图的邻接表表示 (无向带权图)
     graph = {
-        'A': [('B', 2), ('D', 6)],
-        'B': [('A', 2), ('C', 3), ('D', 8), ('E', 5)],
-        'C': [('B', 3), ('E', 7)],
-        'D': [('A', 6), ('B', 8), ('E', 9)],
-        'E': [('B', 5), ('C', 7), ('D', 9)]
+        'E': [('B', 45), ('D', 42)],
+        'A': [('B', 60), ('C', 50)],
+        'B': [('A', 60), ('D', 52), ('E', 45)],
+        'C': [('A', 50), ('D', 65), ('F', 40)],
+        'D': [('B', 52), ('C', 65), ('E', 42), ('G', 30), ('F', 50)],
+        'F': [('C', 40), ('D', 50), ('G', 70)],
+        'G': [('D', 30), ('F', 70)]
     }
 
-    # print("Prim算法得到的最小生成树边:")
-    # prim_edges = prim_mst(graph)
-    # for edge in prim_edges:
-    #     print(f"{edge[0]} - {edge[1]} : {edge[2]}")
+    print("Prim算法得到的最小生成树边:")
+    prim_edges = prim_mst(graph)
+    for edge in prim_edges:
+        print(f"{edge[0]} - {edge[1]} : {edge[2]}")
 
     print("\nKruskal算法得到的最小生成树边:")
     kruskal_edges = kruskal_mst(graph)

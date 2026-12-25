@@ -1,3 +1,18 @@
+"""
+规则格网 DEM 生成等高线（合成数据 + 平滑 + 导出）
+对应教材 7.x 节：由 DEM 提取等值线
+
+说明：
+1. 本文件的输入是 generate_dem_data 现场生成的 200×200 合成 DEM（多个高斯峰 + 噪声），
+   等高线由 skimage.measure.find_contours（即 Marching Squares）计算，再按行列索引
+   线性映射到实际 x/y 坐标，可选用 UnivariateSpline 平滑并可导出 Shapefile。
+   还并列画出 matplotlib 的 contour / contourf 作对照，入口为 main()。
+2. 与同目录 realdem2contour.py 的区别：该文件面向真实数据，用 rasterio 读 GeoTIFF、
+   处理 nodata 与仿射变换/CRS、做 3σ 异常值剔除并出 3D 地形与坡度坡向图，其等值线是
+   二值腐蚀取边界像元得到的；本文件不读文件、不做数据清洗，专注"等值线算法 + 平滑 + 导出"。
+3. 只有合成数据、想讲清算法本身用本文件；手上已有 .tif 要处理用 realdem2contour.py。
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import interpolate

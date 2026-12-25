@@ -1,11 +1,63 @@
+import os
+
 import numpy as np
 import rasterio
+import rasterio.plot  # rasterio.plot 是子模块，不显式导入时 rasterio.plot.* 会报 AttributeError
 from shapely.geometry import Point, LineString
 import matplotlib.pyplot as plt
 
 """
 通视分析算法，包括视线分析和视域分析
 """
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def ensure_demo_dem(path, rows=200, cols=200):
+    """
+    确保演示 DEM 可用：缺少外部 DEM 时自动合成一幅并写盘
+
+    实现思路：先判断 path 是否已存在，存在则直接复用，避免每次运行重复合成；否则用
+             解析式地形生成高程矩阵——自北向南的缓坡打底，叠一条正弦摆动的主河谷
+             （谷底下切、两侧抬升）与三座高斯山丘，再叠正弦微地形和固定随机种子的
+             观测噪声；最后用 rasterio 以 GTiff、float32、EPSG:32650、30 m 像元写入。
+    功能：让读者在没有外部 DEM 数据时也能直接运行本脚本
+    :param path: 演示 DEM 的输出路径（已存在则复用）
+    :param rows: 合成 DEM 的行数
+    :param cols: 合成 DEM 的列数
+    :return: 传入的 path
+    """
+    if os.path.exists(path):
+        print(f"复用已有演示 DEM: {path}")
+        return path
+
+    rng = np.random.default_rng(2024)
+    r = np.arange(rows, dtype=float)[:, None] * np.ones((1, cols))  # 行坐标
+    c = np.ones((rows, 1)) * np.arange(cols, dtype=float)[None, :]  # 列坐标
+
+    # 1. 整体为自北向南降低的缓坡（约 15~130 m），便于淹没分析等脚本取到有意义的水位
+    z = 130.0 - 100.0 * (r / (rows - 1)) - 15.0 * (c / (cols - 1))
+
+    # 2. 一条正弦摆动的主河谷，谷底下切、两侧抬升，谷间即分水岭
+    axis = 0.45 * cols + 0.08 * cols * np.sin(2 * np.pi * r / rows)
+    z -= 45.0 * np.exp(-((c - axis) ** 2) / (2 * (0.06 * cols) ** 2))
+
+    # 3. 三座高斯山丘，形成山脊
+    for ri, ci, h, s in ((40, 50, 55.0, 22.0), (110, 130, 65.0, 26.0), (160, 60, 40.0, 18.0)):
+        z += h * np.exp(-(((r - ri) ** 2 + (c - ci) ** 2) / (2 * s ** 2)))
+
+    # 4. 正弦微地形 + 固定随机种子的观测噪声
+    z += 1.5 * np.sin(2 * np.pi * r / 25.0) * np.cos(2 * np.pi * c / 31.0)
+    z += rng.normal(0.0, 0.4, (rows, cols))
+
+    # 5. 写盘：原点 (500000, 4000000)，30 m 像元，EPSG:32650
+    transform = rasterio.transform.from_origin(500000.0, 4000000.0, 30.0, 30.0)
+    with rasterio.open(path, 'w', driver='GTiff', height=rows, width=cols, count=1,
+                       dtype='float32', crs='EPSG:32650', transform=transform) as dst:
+        dst.write(z.astype(np.float32), 1)
+
+    print(f"未找到外部 DEM，已自动合成演示 DEM: {path}（{rows}×{cols}，EPSG:32650，像元 30 m）")
+    return path
 
 def los_analysis(dem_path, observer, target, observer_height=1.75, target_height=0):
     """
@@ -39,9 +91,9 @@ def los_analysis(dem_path, observer, target, observer_height=1.75, target_height
         sampled_points = [line.interpolate(i / (num_points - 1), normalized=True)
                           for i in range(num_points)]
 
-        # 提取高程
+        # 提取高程（rasterio 1.4+ 的 sample 已不支持 resampling 参数，按最近像元取值）
         elevations = np.array([x[0] for x in src.sample(
-            [(p.x, p.y) for p in sampled_points], resampling=rasterio.enums.Resampling.bilinear)])
+            [(p.x, p.y) for p in sampled_points])])
 
         # 计算距离和视线高度
         distances = np.array([line.project(p, normalized=False) for p in sampled_points])
@@ -132,8 +184,7 @@ def advanced_los_analysis(dem_path, observer, target,
 
         # 5. 提取高程值
         elevations = np.array([x[0] for x in src.sample(
-            [(p.x, p.y) for p in sampled_points],
-            resampling=rasterio.enums.Resampling.cubic)])
+            [(p.x, p.y) for p in sampled_points])])
 
         # 6. 计算每个采样点的距离
         distances = np.array([line.project(p, normalized=False) for p in sampled_points])
@@ -285,8 +336,7 @@ def viewshed_analysis(dem_path, observer, observer_height=1.75, max_dist=5000,
 
                 # 提取高程值
                 elevations = np.array([x[0] for x in src.sample(
-                    [(p.x, p.y) for p in sampled_points],
-                    resampling=rasterio.enums.Resampling.bilinear)])
+                    [(p.x, p.y) for p in sampled_points])])
 
                 # 计算每个采样点的距离
                 distances = np.array([line.project(p, normalized=False) for p in sampled_points])
@@ -323,10 +373,7 @@ def plot_viewshed(result):
 
     # 显示通视域
     plt.imshow(result['viewshed'], cmap='RdYlGn',
-               extent=rasterio.plot.plotting_extent({
-                   'transform': result['transform'],
-                   'width': result['viewshed'].shape[1],
-                   'height': result['viewshed'].shape[0]}))
+               extent=rasterio.plot.plotting_extent(result['viewshed'], result['transform']))
 
     # 标记观察点
     x, y = result['observer'][0], result['observer'][1]
@@ -462,31 +509,43 @@ def bresenham_line(x0, y0, x1, y1):
 
 # 使用示例
 if __name__ == "__main__":
-    dem_file = "dem.tif"
-    observer_point = (123456, 987654)  # 替换为实际坐标
-    target_point = (124567, 986543)  # 替换为实际坐标
+    # DEM 文件路径：优先使用脚本同目录下的 dem.tif，缺失时自动合成 200×200 演示 DEM
+    dem_file = os.path.join(SCRIPT_DIR, "dem.tif")
+    if not os.path.exists(dem_file):
+        dem_file = ensure_demo_dem(os.path.join(SCRIPT_DIR, "demo_dem.tif"))
 
-    result = los_analysis(dem_file, observer_point, target_point,
+    # 观察点与目标点改用该 DEM 的中心点与对角线两个端点（按 DEM 实际范围推算，不再硬编码虚构坐标）
+    with rasterio.open(dem_file) as src:
+        bounds = src.bounds
+        dx, dy = src.res
+    center_point = ((bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2)
+    diagonal_start = (bounds.left + dx / 2, bounds.bottom + dy / 2)  # 对角线西南端
+    diagonal_end = (bounds.right - dx / 2, bounds.top - dy / 2)  # 对角线东北端
+
+    result = los_analysis(dem_file, center_point, diagonal_end,
                           observer_height=2.0, target_height=5.0)
     print(f"是否可见: {result['visible']}")
     plot_los_result(result)
 
     # 通信基站规划示例
     # 评估基站覆盖范围
-    dem_file = "terrain.tif"
-    base_station = (123456, 987654)  # 基站坐标
+    base_station = center_point  # 基站坐标：DEM 中心点
     result = viewshed_analysis(dem_file, base_station,
                                observer_height=30,  # 基站高度30米
-                               max_dist=20000)  # 最大覆盖20km
+                               max_dist=900)  # 演示取 0.9 km 半径：纯 Python 逐条视线计算，
+                               # 半径每加倍耗时约翻四倍；真实业务可调回 3000（3 km）
     plot_viewshed(result)
 
     # 军事观察哨部署示例
-    # 评估观察哨视野
-    observer_pos = (125678, 985432)
-    targets = [(125700, 985400), (125600, 985500), (125800, 985300)]
+    # 评估观察哨视野：观察位取对角线西南端，目标沿对角线向内分布
+    observer_pos = diagonal_start
+    span_x = diagonal_end[0] - diagonal_start[0]
+    span_y = diagonal_end[1] - diagonal_start[1]
+    targets = [(diagonal_start[0] + span_x * t, diagonal_start[1] + span_y * t)
+               for t in (0.4, 0.7, 0.9)]
 
     for target in targets:
-        analysis = advanced_los_analysis("military_terrain.tif",
+        analysis = advanced_los_analysis(dem_file,
                                          observer_pos, target,
                                          observer_height=15,  # 哨塔高度
                                          target_height=2)  # 目标高度

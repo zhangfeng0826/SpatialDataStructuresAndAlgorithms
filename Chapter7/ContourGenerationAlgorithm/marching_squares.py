@@ -1,3 +1,17 @@
+"""
+Marching Squares 等值线生成（完整可运行版）
+对应教材 7.x 节：规则格网上的等值线追踪
+
+说明：
+1. 本文件是本章 Marching Squares 的权威实现：16 种状态查找表、鞍点（状态 5/10）判定、
+   线性插值取交点、线段串接成连续等值线，并自带 demo_marching_squares 演示入口。
+2. 仓库中并不存在 Chapter7/contour/marching_squares.py，不要去找同名文件；contour 目录下
+   与它相关的是 SimpleMarchingSquaresDemo.py（5×5 手工数据、按 8 个步骤讲原理，最终等高线
+   直接调用 skimage.measure），属于教学演示版，算法本身仍以本文件为准。
+3. 同目录 optimized_marching_squares.py 是本文件状态计算部分的向量化改写片段，只定义
+   OptimizedMarchingSquares 类、没有运行入口，需先看懂本文件再看它。
+"""
+
 import numpy as np
 from collections import defaultdict
 import matplotlib.pyplot as plt

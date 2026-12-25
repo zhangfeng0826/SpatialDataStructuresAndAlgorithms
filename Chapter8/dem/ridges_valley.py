@@ -1,13 +1,24 @@
+import os
+import sys
+
 import rasterio
 import numpy as np
 from scipy.ndimage import gaussian_filter
 import matplotlib.pyplot as plt
-from whitebox import WhiteboxTools
+
+try:
+    from whitebox import WhiteboxTools
+    _WHITEBOX_AVAILABLE = True
+except ImportError:  # 未安装 whitebox 时不伪造依赖，主程序给出中文提示后正常退出
+    WhiteboxTools = None
+    _WHITEBOX_AVAILABLE = False
 
 
 """
 谷脊线分析算法
 """
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def calculate_curvature(dem_path, sigma=1):
     """基于曲率（高斯平滑后）计算山谷山脊线"""
@@ -40,7 +51,7 @@ def wtb_extract_streams():
     :return:
     """
     wtb = WhiteboxTools()
-    wtb.work_dir = "./"
+    wtb.work_dir = SCRIPT_DIR
 
     # 计算汇流累积量
     wtb.d8_flow_accumulation("dem.tif", "flow_accum.tif")
@@ -68,3 +79,16 @@ def view_ridges_valleyes(dem, ridges, valleys):
     plt.imshow(valleys, cmap='Blues', alpha=0.5)
     plt.title('山谷线')
     plt.show()
+
+
+if __name__ == "__main__":
+    # 本脚本的山谷线提取依赖 whitebox（WhiteboxTools）工具包，未安装时给出提示并正常退出
+    if not _WHITEBOX_AVAILABLE:
+        print("提示：本脚本基于 whitebox（WhiteboxTools）做水文分析以提取山谷线，当前环境未安装。")
+        print("      可执行 pip install whitebox 安装后重试；")
+        print("      文件中的 calculate_curvature、view_ridges_valleyes 不依赖 whitebox，可直接调用。")
+        print("      脚本运行所需的 dem.tif 需放在脚本同目录：" + SCRIPT_DIR)
+        sys.exit(0)
+
+    # 使用脚本同目录下的 dem.tif 演示
+    wtb_extract_streams()

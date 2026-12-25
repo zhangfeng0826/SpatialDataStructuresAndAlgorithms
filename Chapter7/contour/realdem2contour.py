@@ -1,3 +1,18 @@
+"""
+真实 DEM（GeoTIFF）等高线生成
+对应教材 7.x 节：由 DEM 数据提取等值线
+
+说明：
+1. 本文件面向真实数据：用 rasterio 读取 GeoTIFF 的第一个波段，取到仿射变换 transform 与
+   CRS，处理 nodata，并可做高斯平滑与 3σ 异常值剔除；generate_contour_lines 以"二值腐蚀
+   取边界像元"的方式生成等值线点集（不是逐单元插值出交点），另外还生成等高面多边形、
+   3D 地形与坡度/坡向图。入口为 process_real_dem()，默认跑合成正弦面，真实文件用法在注释里。
+2. 与同目录 dem2contour.py 的区别：该文件不读文件，用合成 DEM 调 skimage 的
+   find_contours（Marching Squares）得到带插值精度的等高线，再做样条平滑与 Shapefile 导出，
+   并和 matplotlib 自带的 contour/contourf 对照；本文件的价值在真实数据的读取与预处理。
+3. 讲算法与导出用 dem2contour.py，处理手上的 .tif 用本文件；两者可对照阅读。
+"""
+
 import numpy as np
 import rasterio
 import matplotlib.pyplot as plt

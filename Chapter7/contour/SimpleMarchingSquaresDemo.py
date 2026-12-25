@@ -1,3 +1,17 @@
+"""
+Marching Squares 分步演示（5×5 手工高程矩阵，8 个步骤出图）
+对应教材 7.x 节：等值线生成过程的分步讲解
+
+说明：
+1. 本文件用 5×5 手工高程矩阵和简化查找表，按"原始数据→二值化→划网格→状态编码→
+   查表→线性插值→等值线段→完整等高线"的顺序逐步画图并保存 step*.png，面向课堂讲解。
+2. 与同目录 simplemarchingsquaresDemo_teaching.py 的区别：后者只画原理示意图
+   （单元、顶点、边编号、16 种情形），不产生任何真实等高线数据；本文件会实际算等值线段。
+   讲原理看 teaching 版，看完整流程看图 → 用本文件。
+3. 注意：第 8 步的完整等高线是直接调用 skimage.measure.find_contours 得到的，前面几步
+   才是自写的状态编码与插值；自写实现的完整版见 ContourGenerationAlgorithm/marching_squares.py。
+"""
+
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Rectangle, FancyArrowPatch

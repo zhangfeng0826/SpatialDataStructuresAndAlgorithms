@@ -1,0 +1,39 @@
+# ---------- Python 通用 ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+
+# ---------- 编辑器与 IDE ----------
+.idea/
+.vscode/
+*.swp
+.ipynb_checkpoints/
+
+# ---------- 虚拟环境 ----------
+.venv/
+venv/
+env/
+ENV/
+
+# ---------- 运行日志 ----------
+*.log
+
+# ---------- 运行产生的中间栅格 ----------
+# 第 8 章缺外部 DEM 时自动合成的演示 DEM
+Chapter*/**/demo_dem.tif
+Chapter*/**/dem.tif
+# 第 8 章水文分析中间产物
+Chapter8/**/filled_dem.tif
+Chapter8/**/flow_direction_*.tif
+Chapter8/**/accumulation_*.tif
+Chapter8/**/flow_accum.tif
+Chapter8/**/streams.tif
+Chapter8/**/inundation_*.tif
+Chapter8/**/output_inundation.tif
+
+# 注意：不要忽略 *.png。仓库里的 png 既有脚本运行结果，也有教材插图，
+# 需要随代码一起提交（如 Chapter7/contour/ 下的分步示意图）。

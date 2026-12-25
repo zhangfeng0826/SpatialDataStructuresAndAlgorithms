@@ -77,7 +77,7 @@ class Segment:
             return Point(x,y)
 
 if __name__ == "__main__":
-    s1 = Segment(Point(10,20), Point(20,32))
-    s2 = Segment(Point(20,30), Point(10,50))
+    s1 = Segment(1, Point(10,20), Point(20,32))
+    s2 = Segment(2, Point(20,30), Point(10,50))
     p = s1.get_intersect_point(s2)
     print(p)

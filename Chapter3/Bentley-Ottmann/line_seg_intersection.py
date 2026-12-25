@@ -11,7 +11,10 @@ __author__ = "Ningchuan Xiao <ncxiao@gmail.com>"
 
 import sys
 # sys.path.append("..")
-from bintrees import AVLTree
+try:
+    from bintrees import AVLTree   # 若读者环境里已装 bintrees，则优先使用官方实现
+except ImportError:
+    from avl_tree import AVLTree   # bintrees 已停止维护，且在 Python 3.12 上装不上，故回退到本目录自带的兼容实现
 
 from intersection import *
 from line_seg_eventqueue import *

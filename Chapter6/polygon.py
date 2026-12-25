@@ -44,7 +44,9 @@ class Polygon:
 
         for i in range(self.num_points):
             p1 = Point(self.points[i][0], self.points[i][1])
-            p2 = Point(self.points[i+1][0], self.points[i+1][1])
+            # 取下一个顶点；最后一个顶点要回绕到首点，否则闭合边会被漏掉并越界
+            p2 = Point(self.points[(i + 1) % self.num_points][0],
+                       self.points[(i + 1) % self.num_points][1])
             flag_y1 = (p1.y >= point.y)
             flag_y2 = (p2.y >= point.y)
             if flag_y1 != flag_y2:
@@ -56,12 +58,11 @@ class Polygon:
                         is_inside = not is_inside
                 else:
                     intersect_x = p2.x - (p2.y - point.y)*(p2.x - p1.x)/(p2.y - p1.y)
-                    if intersect_x >= 0:
+                    # 判据是交点是否在待判点的右侧，而不是交点是否为正
+                    if intersect_x > point.x:
                         cross_number = cross_number + 1
                         is_inside = not is_inside
-            p1 = p2
-            p2 = Point(self.points[i+1][0], self.points[i+1][1])
-            flag_y1 = flag_y2
+            # 每轮循环开头都会重新取 p1、p2 与 flag_y1，这里不必再手工推进
         return is_inside, cross_number
 
 if __name__ == '__main__':

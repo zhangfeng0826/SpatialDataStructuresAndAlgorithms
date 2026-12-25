@@ -1,4 +1,11 @@
-
+graph = {
+        'A': ['B', 'C'],
+        'B': ['A', 'D', 'E'],
+        'C': ['A', 'F'],
+        'D': ['B'],
+        'E': ['B', 'F'],
+        'F': ['C', 'E']
+    }
 def dfs_recursive(graph, start, visited=None):
     """
     递归实现深度优先搜索
