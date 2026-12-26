@@ -98,6 +98,7 @@ def bentley_ottmann(segments):
     """
     event_queue = []  # 事件优先队列
     intersections = set()  # 存储找到的交点
+    handled = set()  # 已处理过的交点事件，防止同一交点被反复检出
     status = []  # 当前与扫描线相交的线段（按y坐标排序）
 
     # 添加线段端点事件
@@ -150,14 +151,24 @@ def bentley_ottmann(segments):
                             heapq.heappush(event_queue, Event(intersection, EventType.INTERSECTION, above, below))
 
         elif event.type == EventType.INTERSECTION:
+            s1, s2 = event.segment1, event.segment2
+            # 同一对线段的同一交点只处理一次：交换位置后相邻关系会被重新检出，
+            # 若不加判断就会在同一交点上来回交换，事件队列永不为空（死循环）
+            key = (min(id(s1), id(s2)), max(id(s1), id(s2)),
+                   round(point.x, 9), round(point.y, 9))
+            if key in handled:
+                continue
+            handled.add(key)
+
             # 记录交点
             intersections.add((point.x, point.y))
 
-            # 交换两条线段在状态结构中的位置
-            s1, s2 = event.segment1, event.segment2
+            # 交换两条线段在状态结构中的位置；只有二者确实相邻时才交换（算法不变量）
             if s1 in status and s2 in status:
                 idx1 = status.index(s1)
                 idx2 = status.index(s2)
+                if abs(idx1 - idx2) != 1:
+                    continue
                 status[idx1], status[idx2] = status[idx2], status[idx1]
 
                 # 检查新的相邻关系

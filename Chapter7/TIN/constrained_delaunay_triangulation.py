@@ -75,7 +75,7 @@ class ConstrainedDelaunay:
         """保存当前状态用于可视化"""
         state = {
             'points': self.points.copy(),
-            'triangles': [t.copy() for t in self.triangles],
+            'triangles': [tuple(t) for t in self.triangles],
             'description': description,
             'highlight_triangles': highlight_triangles.copy(),
             'highlight_edges': highlight_edges.copy(),

@@ -153,8 +153,8 @@ def natural_neighbor_interpolation_complete(points, grid_x, grid_y, method='sibs
             if processed % 1000 == 0:
                 print(f"进度: {processed}/{total_points} ({processed / total_points * 100:.1f}%)")
 
-            # 检查点是否在凸包内
-            simplex = tri.find_simplex([x, y])
+            # 检查点是否在凸包内（find_simplex 返回 0 维数组，需转 1 维才能取下标）
+            simplex = np.atleast_1d(tri.find_simplex([x, y]))
 
             if simplex[0] == -1:
                 # 点在凸包外，使用最近邻
@@ -243,8 +243,8 @@ def laplace_natural_neighbor(x, y, points, tri, kdtree):
 
     基于Delaunay三角网找到自然邻居，然后应用拉普拉斯插值
     """
-    # 1. 找到包含点的三角形
-    simplex_idx = tri.find_simplex([x, y])
+    # 1. 找到包含点的三角形（find_simplex 返回 0 维数组，需转 1 维才能取下标）
+    simplex_idx = np.atleast_1d(tri.find_simplex([x, y]))
 
     if simplex_idx[0] == -1:
         # 使用最近邻
@@ -345,8 +345,8 @@ class NaturalNeighborInterpolator:
             if cache_key in self.cache:
                 return self.cache[cache_key]
 
-        # 检查是否在凸包内
-        simplex = self.tri.find_simplex([x, y])
+        # 检查是否在凸包内（find_simplex 对一维输入返回 0 维数组，需先转成 1 维再取下标）
+        simplex = np.atleast_1d(self.tri.find_simplex([x, y]))
 
         if simplex[0] == -1:
             # 凸包外，使用最近邻
@@ -403,8 +403,8 @@ class NaturalNeighborInterpolator:
 
     def _laplace_interpolate(self, x, y):
         """Laplace插值实现"""
-        # 找到包含点的三角形
-        simplex_idx = self.tri.find_simplex([x, y])
+        # 找到包含点的三角形（find_simplex 返回 0 维数组，需转 1 维才能取下标）
+        simplex_idx = np.atleast_1d(self.tri.find_simplex([x, y]))
 
         if simplex_idx[0] == -1:
             distances, indices = self.kdtree.query([x, y], k=1)
@@ -533,7 +533,8 @@ def plot_natural_neighbor_comparison(points, grid_x, grid_y, Z_grid, method_name
     # 3. Voronoi图
     ax3 = axes[0, 2]
     vor = Voronoi(points[:, :2])
-    voronoi_plot_2d(vor, ax=ax3, show_points=False, show_vertices=False, line_colors='gray')
+    # 该版本的 scipy 只接受 ax 参数（其余关键字会透传给 Line2D 而报错）
+    voronoi_plot_2d(vor, ax=ax3)
     scatter3 = ax3.scatter(points[:, 0], points[:, 1], c=points[:, 2],
                            cmap='terrain', s=30)
     ax3.set_title('Voronoi图')

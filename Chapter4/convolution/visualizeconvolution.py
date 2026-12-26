@@ -35,24 +35,26 @@ def visualize_convolution_effects():
 
     # 应用卷积并可视化
     fig, axes = plt.subplots(2, 3, figsize=(15, 10))
+    # 展平为 6 个面板：前 2 个放原图与噪声图，其余依次放各卷积结果，
+    # 避免用 axes[row, col] 手动定位时列数不够（4 个卷积核会越界）
+    panels = axes.ravel()
 
     # 显示原始图像和噪声图像
-    axes[0, 0].imshow(clean_image, cmap='gray')
-    axes[0, 0].set_title('原始图像')
-    axes[0, 0].axis('off')
+    panels[0].imshow(clean_image, cmap='gray')
+    panels[0].set_title('原始图像')
+    panels[0].axis('off')
 
-    axes[0, 1].imshow(noisy_image, cmap='gray')
-    axes[0, 1].set_title('带噪声图像')
-    axes[0, 1].axis('off')
+    panels[1].imshow(noisy_image, cmap='gray')
+    panels[1].set_title('带噪声图像')
+    panels[1].axis('off')
 
     # 应用不同的卷积核并显示结果
-    for idx, (name, kernel) in enumerate(list(kernels.items())):
-        row = 1
-        col = idx
+    for idx, (name, kernel) in enumerate(kernels.items()):
+        ax = panels[2 + idx]
         result = convolve2d(noisy_image, kernel, mode='same', boundary='symm')
-        axes[row, col].imshow(result, cmap='gray')
-        axes[row, col].set_title(f'{name}效果')
-        axes[row, col].axis('off')
+        ax.imshow(result, cmap='gray')
+        ax.set_title(f'{name}效果')
+        ax.axis('off')
 
     plt.tight_layout()
     plt.show()

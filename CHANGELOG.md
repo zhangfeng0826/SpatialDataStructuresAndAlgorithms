@@ -1,4 +1,4 @@
-# 更新日志（CHANGELOG）
+﻿# 更新日志（CHANGELOG）
 
 本文件记录《空间数据结构与算法》配套代码库的整理过程。2026-12 的四个批次，目标是让代码与教材 V4 的程序清单逐条对应、并且"克隆即可运行"。
 
@@ -48,7 +48,7 @@
 - `run_all.py`：遍历全部脚本（105 个），以脚本所在目录为 cwd、强制 `MPLBACKEND=Agg`、stdin 接空、单脚本超时，结果分 PASS/FAIL/SKIP/TIMEOUT 并汇总；支持 `--list`、`--chapter`、`--only`、`--timeout`。
 - `requirements.txt`：必需（numpy/scipy/matplotlib）与按章可选（rasterio/shapely/networkx/geopandas/pandas/scikit-image）分组；GDAL、whitebox 只作注释不硬装。
 - `.gitignore`：Python 常规项、编辑器目录、虚拟环境、日志与中间栅格产物；**不忽略 `*.png`**。
-- `README.md`：重写为安装、十章结构、运行方式、教材与附录 E 对应关系、已知约束五部分。
+- `README.md`：重写为安装、十章结构、运行方式、教材与附录 D 对应关系、已知约束五部分。
 
 ### 同步：教材 V4 的五处修正
 

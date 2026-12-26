@@ -508,7 +508,11 @@ class DEMTerrainAnalyzer:
         # 2.4 面积方法比较（箱线图）
         methods = ['向量法', '海伦公式', '投影法']
         areas = [area_vector.flatten(), area_heron.flatten(), area_projection.flatten()]
-        axes2[1, 1].boxplot(areas, labels=methods)
+        # matplotlib 3.9 起 boxplot 的 labels 参数改名为 tick_labels，这里做兼容
+        try:
+            axes2[1, 1].boxplot(areas, tick_labels=methods)
+        except TypeError:
+            axes2[1, 1].boxplot(areas, labels=methods)
         axes2[1, 1].set_title('面积计算方法比较')
         axes2[1, 1].set_ylabel('面积值')
         axes2[1, 1].tick_params(axis='x', rotation=45)
@@ -640,32 +644,34 @@ if __name__ == "__main__":
     import os
     from rasterio.transform import from_origin
 
-    # 创建一个临时的DEM文件
-    with tempfile.NamedTemporaryFile(suffix='.tif', delete=False) as tmp:
-        temp_dem_path = tmp.name
+    # 创建一个临时的DEM文件。先取文件名并立即关闭句柄：
+    # NamedTemporaryFile 打开期间会占用文件，Windows 上随后无法删除（WinError 32）
+    tmp = tempfile.NamedTemporaryFile(suffix='.tif', delete=False)
+    temp_dem_path = tmp.name
+    tmp.close()
 
-        # 写入DEM数据
-        transform = from_origin(0, 0, 10, 10)  # 10米分辨率
-        with rasterio.open(
-                temp_dem_path, 'w',
-                driver='GTiff',
-                height=sample_dem.shape[0],
-                width=sample_dem.shape[1],
-                count=1,
-                dtype=sample_dem.dtype,
-                crs='EPSG:4326',
-                transform=transform,
-                nodata=-9999
-        ) as dst:
-            dst.write(sample_dem, 1)
+    # 写入DEM数据
+    transform = from_origin(0, 0, 10, 10)  # 10米分辨率
+    with rasterio.open(
+            temp_dem_path, 'w',
+            driver='GTiff',
+            height=sample_dem.shape[0],
+            width=sample_dem.shape[1],
+            count=1,
+            dtype=sample_dem.dtype,
+            crs='EPSG:4326',
+            transform=transform,
+            nodata=-9999
+    ) as dst:
+        dst.write(sample_dem, 1)
 
-        # 使用分析器
-        analyzer = DEMTerrainAnalyzer(temp_dem_path)
+    # 使用分析器
+    analyzer = DEMTerrainAnalyzer(temp_dem_path)
 
-        # 计算并可视化
-        results = analyzer.visualize_results_separate()
+    # 计算并可视化
+    results = analyzer.visualize_results_separate()
 
-        # 清理临时文件
-        os.unlink(temp_dem_path)
+    # 清理临时文件
+    os.unlink(temp_dem_path)
 
     print("分析完成！")
