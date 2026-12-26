@@ -4,6 +4,25 @@
 
 版本号沿用 `0.x`：`0.1` 为教材初版配套代码，`0.2`（2026-12-25）为本次整理。
 
+## [0.2.1] - 2026-12-26
+
+### 修复：5 个脚本的运行缺陷（外加 3 处同类问题）
+
+| 文件 | 症状 | 修法 |
+| :--- | :--- | :--- |
+| `Chapter4/convolution/visualizeconvolution.py` | 画布 2×3 只有 3 列，却有 4 个卷积核，`axes[1, 3]` 索引越界 | 6 个面板改用 `axes.ravel()` 依次填充 |
+| `Chapter7/RegularGrid/natural_neighbor_interpolation.py` | scipy 的 `find_simplex([x, y])` 返回 0 维数组，`simplex[0]` 报 too many indices（共 3 处）；`voronoi_plot_2d` 不接受 `show_points`/`line_colors`，关键字被透传给 `Line2D` | 三处统一 `np.atleast_1d(...)`；Voronoi 只传 `ax` |
+| `Chapter7/TIN/constrained_delaunay_triangulation.py` | 三角形存为 tuple，`t.copy()` 抛 `AttributeError` | 改为 `[tuple(t) for t in self.triangles]` |
+| `Chapter8/basic_topographic_features.py` | ① matplotlib ≥3.9 把 `boxplot(labels=)` 改名 `tick_labels`；② `NamedTemporaryFile` 句柄未关闭即 `os.unlink`，Windows 报 `WinError 32` | ① `try` 新版 / `except TypeError` 旧版；② 先 `tmp.close()` 再写、出块后删除 |
+| `Chapter3/bently-ottmann.py` | 处理交点事件时交换两线段位置后，同一交点被重新检出并入队，事件队列永不空转（180 s 超时） | 加 `handled` 集合按「线段对 + 交点」去重，并补"仅相邻才交换"的不变量检查；修复后 0.1 s 完成 |
+
+### 文档
+
+- `README.md`、`CHANGELOG.md` 中的"附录 E"改为"附录 D"：讲义已删除原附录 C（Markdown 转 Word），原附录 D、E 顺次前移为 C、D。
+- `labs/README.txt`（讲义仓库）的运行环境说明去本地化：删除 QGIS 解释器与 `PYTHONHOME` 硬编码，改为 `venv` + `pip install numpy scipy shapely matplotlib`。
+
+以下为 2026-12-25 的整理记录。
+
 ## [0.2] - 2026-12-25
 
 ### 新增：13 个脚本（补齐教材有、代码缺的算法）
